@@ -103,7 +103,8 @@ local lsp_enable = function()
     "dartls",
     "zls",
     "svelte",
-    "sourcekit"
+    "sourcekit",
+    "elmls"
   }
 
   for _, lsp in ipairs(servers) do

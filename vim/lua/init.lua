@@ -33,6 +33,17 @@ vim.api.nvim_create_autocmd({"BufWinEnter"}, {
   end,
 })
 
+-- :Tabcd <dir> - open a new tab with its tab-local working directory set to <dir>
+vim.api.nvim_create_user_command('Tabcd', function(opts)
+  local dir = vim.fn.fnamemodify(vim.fn.expand(opts.args), ':p')
+  if vim.fn.isdirectory(dir) == 0 then
+    vim.notify('Tabcd: not a directory: ' .. dir, vim.log.levels.ERROR)
+    return
+  end
+  vim.cmd('tabnew')
+  vim.cmd('tcd ' .. vim.fn.fnameescape(dir))
+end, { nargs = 1, complete = 'dir', desc = 'Open new tab with tcd to directory' })
+
 vim.keymap.set('n', '<C-q>', function()
   local mc_ns = vim.api.nvim_create_namespace('nvim.multicursor')
   vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)

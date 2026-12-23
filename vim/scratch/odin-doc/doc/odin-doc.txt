@@ -1,0 +1,117 @@
+*odin-doc.txt*  Search and read Odin package documentation
+
+==============================================================================
+CONTENTS                                                            *odin-doc*
+
+  1. Introduction ............................ |odin-doc-intro|
+  2. Commands ................................ |odin-doc-commands|
+  3. Doc pages ............................... |odin-doc-pages|
+  4. Configuration ........................... |odin-doc-config|
+  5. Lua API ................................. |odin-doc-api|
+
+==============================================================================
+1. INTRODUCTION                                               *odin-doc-intro*
+
+odin-doc reads documentation straight from your Odin installation with
+`odin doc`, so it works offline and always matches the compiler you have.
+All packages under `odin root` (base, core, vendor) are indexed once and the
+index is cached per Odin version in `stdpath("cache")/odin-doc/`.
+
+Building the index takes 10-30 seconds the first time and happens in the
+background. Run |:OdinDocRebuild| after updating Odin from a git checkout
+whose version string did not change.
+
+Searching uses Telescope when it is installed, |vim.ui.select()| otherwise.
+
+==============================================================================
+2. COMMANDS                                                *odin-doc-commands*
+
+                                                                    *:OdinDoc*
+:OdinDoc              Fuzzy search every symbol and package.
+:OdinDoc {query}      Open the docs for {query}, or search for it if it does
+                      not resolve. {query} can be:
+                        `strings.Builder`       package alias + symbol
+                        `json`                  package (last path element)
+                        `core:encoding/json`    import path
+                        `core:strings.Builder`  import path + symbol
+                        `len`, `Allocator`      builtin / runtime symbol
+                      Completes package names, import paths and, after a
+                      `.`, symbols.
+
+                                                             *:OdinDocPackage*
+:OdinDocPackage [pkg] Search packages only, or open [pkg].
+
+                                                             *:OdinDocRebuild*
+:OdinDocRebuild       Rebuild the index.
+
+:Telescope odin_doc            Same as |:OdinDoc| (after
+:Telescope odin_doc packages   `require("telescope").load_extension("odin_doc")`)
+
+==============================================================================
+3. DOC PAGES                                                  *odin-doc-pages*
+
+Each package is one markdown buffer named `odin-doc://<import path>`, e.g.
+`odin-doc://core:strings`; `:edit odin-doc://core:fmt` works too. Opening a
+symbol shows its package page with the symbol at the top of the window.
+Following links in a page reuses the window; <C-o> goes back.
+
+Default mappings in doc pages:
+
+  <CR>, K   Open the symbol under the cursor (`fmt.println`, `Builder`, ...).
+  gs        Go to the source of the symbol whose section the cursor is in.
+  gO        Search the symbols of this package.
+  gS        Search all documentation.
+  q         Close the window.
+
+==============================================================================
+4. CONFIGURATION                                             *odin-doc-config*
+
+Calling setup() is optional. Defaults: >lua
+
+  require("odin-doc").setup({
+    odin = "odin",           -- compiler executable
+    collections = nil,       -- extra collections: { mylib = "~/src/mylib" }
+    skip_dirs = { "tests", "test", "example", "examples",
+                  "tools", "tablegen", "generated" },
+    open = "split",          -- "split" | "vsplit" | "tab" | "float" | "current"
+    float = { width = 0.8, height = 0.85, border = "rounded" },
+    jobs = nil,              -- parallel `odin doc` runs (default: CPU count, max 16)
+    cache_dir = vim.fn.stdpath("cache") .. "/odin-doc",
+    mappings = {             -- false disables all of them
+      follow = { "<CR>", "K" },
+      source = "gs",
+      outline = "gO",
+      search = "gS",
+      close = "q",
+    },
+  })
+<
+Directories starting with `_` or `.` are always skipped.
+
+==============================================================================
+5. LUA API                                                      *odin-doc-api*
+
+require("odin-doc").pick({opts})                          *odin-doc.pick()*
+    Open the search picker. {opts}: `default_text`, `package` (import path,
+    restricts to one package), `packages_only`, `telescope` (picker opts).
+
+require("odin-doc").open({query})                         *odin-doc.open()*
+    Same as `:OdinDoc {query}`.
+
+require("odin-doc").open_cursor()                  *odin-doc.open_cursor()*
+    Open the docs for the identifier under the cursor. In Odin files the
+    file's `import` aliases and its own package are used to resolve it.
+    Example mapping (ols already provides LSP hover on K): >lua
+
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = "odin",
+        callback = function(ev)
+          vim.keymap.set("n", "<leader>k", require("odin-doc").open_cursor,
+            { buffer = ev.buf, desc = "Odin docs" })
+        end,
+      })
+<
+require("odin-doc").rebuild()                          *odin-doc.rebuild()*
+    Same as |:OdinDocRebuild|.
+
+ vim:tw=78:ts=8:ft=help:norl:
